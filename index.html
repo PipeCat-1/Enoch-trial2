@@ -1,0 +1,1996 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pipecat — Archaeological Artifact Analysis</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet" />
+  <style>
+    /* ══════════════════════════════════════════════
+       RESET & CSS VARIABLES — LIGHT / DARK
+    ══════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      /* Light theme (default) */
+      --bg:           #F7F2EA;
+      --bg-card:      #FFFFFF;
+      --bg-alt:       #EDE8DC;
+      --bg-hover:     #F0EBE1;
+      --border:       #DDD5C4;
+      --border-light: #EAE4D8;
+
+      --text:         #1E1A14;
+      --text-mid:     #4A3F30;
+      --text-muted:   #8A7A68;
+
+      --amber:        #C8895A;
+      --amber-deep:   #A0662E;
+      --amber-pale:   #F5EAD8;
+      --sage:         #5B7449;
+      --terra:        #8C3E22;
+      --slate:        #3E5965;
+
+      --header-bg:    linear-gradient(135deg, #16120C 0%, #2D2115 50%, #4A3020 100%);
+      --header-text:  #F0E8D8;
+      --header-sub:   rgba(240,232,216,0.55);
+
+      --shadow-xs: 0 1px 3px rgba(30,26,20,0.07);
+      --shadow-sm: 0 2px 8px rgba(30,26,20,0.09);
+      --shadow-md: 0 5px 18px rgba(30,26,20,0.12);
+      --shadow-lg: 0 10px 36px rgba(30,26,20,0.16);
+      --shadow-xl: 0 20px 60px rgba(30,26,20,0.22);
+
+      --font-serif:  'Playfair Display', Georgia, serif;
+      --font-sans:   'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --radius-sm:   6px;
+      --radius-md:   12px;
+      --radius-lg:   18px;
+      --radius-xl:   24px;
+      --transition:  0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-slow: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg:           #0F0D09;
+      --bg-card:      #1A1510;
+      --bg-alt:       #231D15;
+      --bg-hover:     #2A2218;
+      --border:       #3A3025;
+      --border-light: #2E2519;
+
+      --text:         #F0E8D8;
+      --text-mid:     #C8B89A;
+      --text-muted:   #7A6A52;
+
+      --amber:        #D4A070;
+      --amber-deep:   #C8895A;
+      --amber-pale:   #2A1F12;
+      --sage:         #6E9058;
+      --terra:        #BC6040;
+      --slate:        #5A8090;
+
+      --header-bg:    linear-gradient(135deg, #080604 0%, #130E08 50%, #1F1710 100%);
+      --header-text:  #F0E8D8;
+      --header-sub:   rgba(240,232,216,0.45);
+
+      --shadow-xs: 0 1px 3px rgba(0,0,0,0.3);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.35);
+      --shadow-md: 0 5px 18px rgba(0,0,0,0.4);
+      --shadow-lg: 0 10px 36px rgba(0,0,0,0.5);
+      --shadow-xl: 0 20px 60px rgba(0,0,0,0.6);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+      transition: background var(--transition-slow), color var(--transition-slow);
+    }
+
+    /* ══ SCROLL PROGRESS ══ */
+    #scroll-progress {
+      position: fixed;
+      top: 0; left: 0;
+      width: 0%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--amber), var(--terra));
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+
+    /* ══ LOADING SCREEN ══ */
+    #loading-screen {
+      position: fixed; inset: 0;
+      background: var(--header-bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 9000;
+      gap: 20px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loader-icon {
+      width: 72px; height: 72px;
+      border: 3px solid rgba(200,137,90,0.2);
+      border-top-color: var(--amber);
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      color: var(--amber);
+      letter-spacing: 0.02em;
+    }
+    .loader-sub {
+      font-size: 0.82rem;
+      color: rgba(240,232,216,0.5);
+      letter-spacing: 0.06em;
+    }
+
+    /* ══ HEADER ══ */
+    .site-header {
+      background: var(--header-bg);
+      color: var(--header-text);
+      padding: 28px 32px 24px;
+      border-bottom: 2px solid var(--amber);
+      position: relative;
+      overflow: hidden;
+    }
+    .site-header::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.045; pointer-events: none;
+    }
+    /* decorative arc */
+    .site-header::after {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 320px; height: 320px;
+      border: 1.5px solid rgba(200,137,90,0.12);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+    .header-inner {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center;
+      gap: 22px; flex-wrap: wrap;
+      position: relative;
+    }
+    .header-icon-wrap {
+      flex-shrink: 0;
+      width: 56px; height: 56px;
+      background: rgba(200,137,90,0.12);
+      border: 1.5px solid rgba(200,137,90,0.3);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .header-icon-wrap svg { width: 30px; height: 30px; }
+    .header-text { flex: 1; min-width: 200px; }
+    .header-text h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.15rem, 2.8vw, 1.75rem);
+      font-weight: 700;
+      color: var(--header-text);
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+    .header-text p {
+      font-size: 0.82rem;
+      color: var(--header-sub);
+      letter-spacing: 0.04em;
+      font-weight: 400;
+    }
+    .header-right {
+      display: flex; align-items: center;
+      gap: 14px; flex-wrap: wrap;
+    }
+    .header-badges { display: flex; gap: 10px; flex-wrap: wrap; }
+    .header-badge {
+      background: rgba(200,137,90,0.12);
+      border: 1px solid rgba(200,137,90,0.25);
+      border-radius: 10px;
+      padding: 7px 16px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: rgba(240,232,216,0.85);
+      letter-spacing: 0.04em;
+      display: flex; flex-direction: column;
+      align-items: center; line-height: 1.2;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .header-badge:hover {
+      background: rgba(200,137,90,0.2);
+      border-color: rgba(200,137,90,0.45);
+    }
+    .header-badge-num {
+      font-size: 1.15rem;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      color: var(--amber);
+      line-height: 1.1;
+    }
+
+    /* Dark mode toggle */
+    .theme-toggle {
+      background: rgba(200,137,90,0.12);
+      border: 1px solid rgba(200,137,90,0.25);
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: rgba(240,232,216,0.8);
+      transition: all var(--transition);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .theme-toggle:hover {
+      background: rgba(200,137,90,0.22);
+      border-color: rgba(200,137,90,0.45);
+      color: var(--amber);
+    }
+    .theme-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .theme-icon-dark { display: none; }
+    .theme-icon-light { display: block; }
+    [data-theme="dark"] .theme-icon-dark { display: block; }
+    [data-theme="dark"] .theme-icon-light { display: none; }
+
+    /* ══ TAB NAV ══ */
+    .tab-nav {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      box-shadow: var(--shadow-sm);
+      transition: background var(--transition-slow);
+    }
+    .tab-nav-inner {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; overflow-x: auto;
+      scrollbar-width: none;
+      align-items: center;
+    }
+    .tab-nav-inner::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      padding: 16px 26px;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+      letter-spacing: 0.01em;
+      position: relative;
+    }
+    .tab-btn .tab-kbd {
+      display: inline-block;
+      margin-left: 6px;
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      background: var(--bg-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-muted);
+      font-family: var(--font-sans);
+      vertical-align: middle;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .tab-btn:hover { color: var(--amber); background: var(--bg-alt); }
+    .tab-btn:hover .tab-kbd { background: var(--amber-pale); border-color: var(--amber); color: var(--amber); }
+    .tab-btn.active { color: var(--text); font-weight: 600; border-bottom-color: var(--amber); }
+    .tab-btn.active .tab-kbd { background: var(--amber-pale); border-color: var(--amber); color: var(--amber-deep); }
+
+    /* ══ MAIN ══ */
+    .main { max-width: 1400px; margin: 0 auto; padding: 28px 22px 60px; }
+    .tab-content { display: none; animation: tabFadeIn 0.3s ease both; }
+    .tab-content.active { display: block; }
+
+    /* ══ STAT CARDS ══ */
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 26px;
+    }
+    .stat-card {
+      border-radius: var(--radius-lg);
+      padding: 22px 22px 18px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+      transition: transform var(--transition), box-shadow var(--transition);
+      animation: fadeUp 0.45s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 1px;
+      background: rgba(255,255,255,0.2);
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      bottom: -30px; right: -20px;
+      width: 110px; height: 110px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 50%;
+    }
+    .stat-card.c-amber  { background: linear-gradient(145deg, #C8895A 0%, #8A5520 100%); }
+    .stat-card.c-terra  { background: linear-gradient(145deg, #9B4B2C 0%, #6A2C18 100%); }
+    .stat-card.c-sage   { background: linear-gradient(145deg, #5B7449 0%, #384A2A 100%); }
+    .stat-card.c-slate  { background: linear-gradient(145deg, #3E5965 0%, #253840 100%); }
+    .stat-card-label {
+      font-size: 0.68rem; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      opacity: 0.75; margin-bottom: 8px;
+    }
+    .stat-card-value {
+      font-family: var(--font-serif);
+      font-size: 2.1rem; font-weight: 700; line-height: 1;
+      margin-bottom: 5px;
+      position: relative; z-index: 1;
+    }
+    .stat-card-sub  { font-size: 0.76rem; opacity: 0.7; }
+    .stat-card-icon {
+      position: absolute; top: 16px; right: 16px;
+      font-size: 2rem; opacity: 0.15;
+    }
+    .stat-card:nth-child(1) { animation-delay: 0.06s; }
+    .stat-card:nth-child(2) { animation-delay: 0.12s; }
+    .stat-card:nth-child(3) { animation-delay: 0.18s; }
+    .stat-card:nth-child(4) { animation-delay: 0.24s; }
+
+    /* ══ CONTROLS PANEL ══ */
+    .controls {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      transition: background var(--transition-slow), border-color var(--transition-slow);
+    }
+    .controls-header {
+      font-family: var(--font-serif);
+      font-size: 0.75rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--text-muted);
+      padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 24px; align-items: start;
+    }
+    .control-group > label {
+      display: block;
+      font-size: 0.73rem; font-weight: 600;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-muted); margin-bottom: 8px;
+    }
+    .site-info-text {
+      font-size: 0.75rem; color: var(--text-muted);
+      margin-top: 6px; font-style: italic;
+    }
+
+    /* Inputs */
+    select.styled, input.ind-search, input.tbl-search {
+      width: 100%;
+      padding: 9px 34px 9px 12px;
+      background: var(--bg-alt);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      color: var(--text);
+      cursor: pointer;
+      appearance: none;
+      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+    }
+    select.styled {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A7A68' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+    select.styled:focus, input.ind-search:focus, input.tbl-search:focus {
+      outline: none;
+      border-color: var(--amber);
+      background: var(--bg-card);
+      box-shadow: 0 0 0 3px rgba(200,137,90,0.12);
+    }
+
+    /* Indicator list */
+    input.ind-search { padding: 7px 11px; margin-bottom: 8px; }
+    .ind-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 2px;
+      max-height: 180px; overflow-y: auto; padding-right: 2px;
+    }
+    .ind-list::-webkit-scrollbar { width: 4px; }
+    .ind-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .ind-item {
+      display: flex; align-items: center; gap: 7px;
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: background var(--transition);
+      user-select: none;
+    }
+    .ind-item:hover { background: var(--bg-alt); }
+    .ind-item input[type=checkbox] {
+      accent-color: var(--amber);
+      cursor: pointer; width: 14px; height: 14px; flex-shrink: 0;
+    }
+    .ind-item .ind-name { font-size: 0.845rem; font-weight: 400; flex: 1; color: var(--text); }
+    .ind-item .ind-badge {
+      font-size: 0.68rem; padding: 1px 7px;
+      border-radius: 100px; font-weight: 600;
+      background: var(--bg-alt); color: var(--text-muted); flex-shrink: 0;
+      border: 1px solid var(--border-light);
+    }
+    .ind-item.unavailable .ind-name { color: var(--text-muted); text-decoration: line-through; opacity: 0.5; }
+    .ind-item.unavailable .ind-badge { opacity: 0.4; }
+    .ind-item.hidden { display: none; }
+
+    .controls-actions {
+      display: flex; gap: 9px;
+      align-items: center; flex-wrap: wrap;
+      margin-top: 16px; padding-top: 14px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    /* ══ BUTTONS ══ */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 9px 18px;
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.85rem; font-weight: 500;
+      cursor: pointer; border: none;
+      transition: all var(--transition);
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--amber);
+      color: white;
+      box-shadow: 0 1px 3px rgba(200,137,90,0.3);
+    }
+    .btn-primary:hover {
+      background: var(--amber-deep);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(200,137,90,0.4);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid var(--border);
+      color: var(--text-muted);
+    }
+    .btn-outline:hover {
+      border-color: var(--amber);
+      color: var(--amber);
+      background: var(--amber-pale);
+    }
+    .btn-success {
+      background: var(--sage);
+      color: white;
+      box-shadow: 0 1px 3px rgba(91,116,73,0.3);
+    }
+    .btn-success:hover {
+      background: #496040;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(91,116,73,0.4);
+    }
+    .btn-sm { padding: 6px 13px; font-size: 0.78rem; }
+    .btn:active { transform: translateY(0) !important; }
+
+    /* ══ CHARTS ══ */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+      gap: 18px;
+    }
+    .chart-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      animation: fadeUp 0.4s cubic-bezier(0.4,0,0.2,1) both;
+      transition: box-shadow var(--transition), border-color var(--transition), background var(--transition-slow);
+    }
+    .chart-card:hover { box-shadow: var(--shadow-md); border-color: var(--border); }
+    .chart-card-hdr {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 10px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--bg-card);
+      transition: background var(--transition-slow);
+    }
+    .chart-card-title {
+      font-family: var(--font-serif);
+      font-size: 0.97rem; font-weight: 600;
+      color: var(--text);
+    }
+    .chart-toggle-btns { display: flex; gap: 4px; }
+    .ctg-btn {
+      padding: 4px 10px;
+      font-size: 0.72rem; font-weight: 500;
+      border-radius: 100px; cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: transparent; color: var(--text-muted);
+      font-family: var(--font-sans);
+      transition: all var(--transition);
+    }
+    .ctg-btn.active {
+      border-color: var(--amber);
+      background: var(--amber-pale);
+      color: var(--text-mid);
+    }
+    .ctg-btn:hover:not(.active) { border-color: var(--amber); color: var(--amber); }
+    .chart-body { padding: 6px; min-height: 260px; }
+    .chart-plot  { width: 100%; height: 275px; }
+    #comp-charts .chart-card { animation: none; }
+    #comp-charts .chart-plot { height: 345px; }
+    .chart-tbl { display: none; padding: 6px 4px; max-height: 275px; overflow-y: auto; }
+    .chart-tbl.show { display: block; }
+
+    /* Freq table */
+    .freq-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .freq-table th {
+      text-align: left; padding: 6px 9px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted); font-size: 0.7rem;
+      font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+      background: var(--bg-alt);
+    }
+    .freq-table td { padding: 6px 9px; border-bottom: 1px solid var(--border-light); color: var(--text); }
+    .freq-table tr:last-child td { border-bottom: none; }
+    .freq-table .pct { color: var(--text-muted); text-align: right; }
+    .freq-table .cnt { text-align: right; font-variant-numeric: tabular-nums; }
+    .freq-table tr:hover td { background: var(--bg-alt); }
+
+    /* No-data */
+    .no-data {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      height: 230px; color: var(--text-muted);
+      text-align: center; gap: 10px; padding: 20px;
+    }
+    .no-data-icon { font-size: 2.4rem; opacity: 0.25; }
+    .no-data p    { font-size: 0.875rem; font-weight: 500; color: var(--text-mid); }
+    .no-data small{ font-size: 0.75rem; opacity: 0.7; max-width: 220px; }
+
+    /* Empty state */
+    .empty-state {
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-lg);
+      padding: 56px 30px; text-align: center;
+      color: var(--text-muted);
+      transition: background var(--transition-slow), border-color var(--transition-slow);
+    }
+    .empty-state-icon { font-size: 2.8rem; opacity: 0.3; margin-bottom: 14px; }
+    .empty-state h3 {
+      font-family: var(--font-serif); font-size: 1.25rem;
+      margin-bottom: 8px; color: var(--text);
+    }
+    .empty-state p { font-size: 0.875rem; max-width: 300px; margin: 0 auto; }
+
+    /* Footnote */
+    .footnote {
+      font-size: 0.75rem; color: var(--text-muted);
+      font-style: italic; margin: 6px 8px 2px;
+      padding: 6px 12px; background: var(--amber-pale);
+      border-radius: var(--radius-sm);
+      border-left: 3px solid var(--amber);
+      line-height: 1.4;
+    }
+
+    /* ══ COMPARISON TAB ══ */
+    .comp-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 22px; align-items: start;
+    }
+    .comp-sidebar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      position: sticky; top: 68px;
+      transition: background var(--transition-slow), border-color var(--transition-slow);
+    }
+    .comp-section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .comp-section:last-child { border-bottom: none; }
+    .comp-sidebar .ind-list { grid-template-columns: 1fr !important; }
+    .comp-section-title {
+      font-size: 0.7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.1em;
+      color: var(--text-muted); margin-bottom: 9px;
+    }
+    .site-cb-list {
+      max-height: 240px; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 1px;
+    }
+    .site-cb-list::-webkit-scrollbar { width: 4px; }
+    .site-cb-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .site-cb-item {
+      display: flex; align-items: center; gap: 7px;
+      padding: 5px 7px; border-radius: var(--radius-sm);
+      cursor: pointer; font-size: 0.84rem;
+      transition: background var(--transition); user-select: none;
+      color: var(--text);
+    }
+    .site-cb-item:hover { background: var(--bg-alt); }
+    .site-cb-item input { accent-color: var(--amber); cursor: pointer; flex-shrink: 0; }
+    .site-cb-item .site-count { margin-left: auto; font-size: 0.72rem; color: var(--text-muted); }
+    .site-cb-item.hidden { display: none; }
+
+    /* ══ SECTION HEADER ══ */
+    .section-hdr { display: flex; align-items: baseline; gap: 12px; margin-bottom: 20px; }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: 1.45rem; font-weight: 700; color: var(--text);
+    }
+    .section-sub { font-size: 0.85rem; color: var(--text-muted); }
+
+    /* ══ DATA TABLE ══ */
+    .tbl-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm); overflow: hidden;
+      transition: background var(--transition-slow), border-color var(--transition-slow);
+    }
+    .tbl-header {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid var(--border-light);
+      flex-wrap: wrap; gap: 10px;
+      background: var(--bg-alt);
+      transition: background var(--transition-slow);
+    }
+    .tbl-title {
+      font-family: var(--font-serif); font-size: 1.05rem;
+      font-weight: 600; color: var(--text);
+    }
+    .tbl-controls { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; }
+    .tbl-search {
+      padding: 7px 12px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 0.84rem; width: 200px;
+      color: var(--text);
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .tbl-search:focus {
+      outline: none; border-color: var(--amber);
+      box-shadow: 0 0 0 3px rgba(200,137,90,0.12);
+    }
+    .tbl-scroll { overflow-x: auto; }
+    table.dtbl { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    table.dtbl thead th {
+      background: var(--bg-alt);
+      padding: 10px 14px; text-align: left;
+      font-size: 0.7rem; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.07em;
+      color: var(--text-muted); border-bottom: 1px solid var(--border);
+      cursor: pointer; white-space: nowrap; user-select: none;
+      transition: color var(--transition), background var(--transition);
+    }
+    table.dtbl thead th:hover { color: var(--amber); background: var(--bg-hover); }
+    table.dtbl tbody tr {
+      border-bottom: 1px solid var(--border-light);
+      transition: background var(--transition);
+    }
+    table.dtbl tbody tr:last-child { border-bottom: none; }
+    table.dtbl tbody tr:hover { background: var(--bg-alt); }
+    table.dtbl td { padding: 9px 14px; vertical-align: middle; color: var(--text); }
+    .td-site {
+      font-weight: 600; font-size: 0.8rem;
+      color: var(--amber); white-space: nowrap;
+    }
+    .badge-yes {
+      background: rgba(91,116,73,0.15); color: #4a7a38;
+      padding: 2px 9px; border-radius: 100px;
+      font-size: 0.72rem; font-weight: 600;
+      border: 1px solid rgba(91,116,73,0.25);
+    }
+    .badge-no {
+      background: rgba(200,137,90,0.12); color: var(--amber-deep);
+      padding: 2px 9px; border-radius: 100px;
+      font-size: 0.72rem; font-weight: 600;
+      border: 1px solid rgba(200,137,90,0.25);
+    }
+    [data-theme="dark"] .badge-yes {
+      background: rgba(110,144,88,0.2); color: #8dc870;
+      border-color: rgba(110,144,88,0.3);
+    }
+    [data-theme="dark"] .badge-no {
+      background: rgba(212,160,112,0.15); color: #D4A070;
+      border-color: rgba(212,160,112,0.25);
+    }
+    .tbl-pagination {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px; border-top: 1px solid var(--border-light);
+      flex-wrap: wrap; gap: 8px; background: var(--bg-alt);
+      transition: background var(--transition-slow);
+    }
+    .tbl-info { font-size: 0.78rem; color: var(--text-muted); }
+    .tbl-pages { display: flex; gap: 6px; align-items: center; }
+    .tbl-page-lbl { font-size: 0.78rem; color: var(--text-muted); padding: 0 8px; }
+
+    /* ══ FOOTER ══ */
+    .site-footer {
+      text-align: center; padding: 24px;
+      font-size: 0.78rem; color: var(--text-muted);
+      border-top: 1px solid var(--border-light);
+      margin-top: 40px;
+    }
+    .site-footer a { color: var(--amber); text-decoration: none; }
+    .site-footer a:hover { text-decoration: underline; }
+
+    /* ══ SCROLL TO TOP ══ */
+    #scroll-top {
+      position: fixed; bottom: 28px; right: 28px;
+      width: 44px; height: 44px;
+      background: var(--amber);
+      color: white; border: none; border-radius: 12px;
+      cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+      box-shadow: var(--shadow-md);
+      opacity: 0; transform: translateY(12px);
+      transition: all var(--transition);
+      z-index: 500;
+    }
+    #scroll-top.visible { opacity: 1; transform: translateY(0); }
+    #scroll-top:hover {
+      background: var(--amber-deep);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+    }
+    #scroll-top svg { width: 18px; height: 18px; }
+
+    /* ══ TOAST ══ */
+    #toast-container {
+      position: fixed; bottom: 80px; right: 28px;
+      display: flex; flex-direction: column;
+      align-items: flex-end; gap: 8px;
+      z-index: 800; pointer-events: none;
+    }
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--sage);
+      border-radius: var(--radius-md);
+      padding: 11px 16px;
+      font-size: 0.84rem; font-weight: 500;
+      color: var(--text);
+      box-shadow: var(--shadow-lg);
+      display: flex; align-items: center; gap: 9px;
+      pointer-events: auto;
+      animation: toastIn 0.3s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    .toast.error { border-left-color: var(--terra); }
+    .toast-icon { font-size: 1rem; }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateX(16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes toastOut {
+      from { opacity: 1; transform: translateX(0); max-height: 60px; }
+      to   { opacity: 0; transform: translateX(16px); max-height: 0; }
+    }
+    .toast.out { animation: toastOut 0.3s ease both; }
+
+    /* ══ ANIMATIONS ══ */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ══ RESPONSIVE ══ */
+    @media (max-width: 1100px) {
+      .comp-layout { grid-template-columns: 1fr; }
+      .comp-sidebar { position: static; }
+    }
+    @media (max-width: 900px) {
+      .stat-grid { grid-template-columns: repeat(2, 1fr); }
+      .controls-grid { grid-template-columns: 1fr; }
+      .chart-grid { grid-template-columns: 1fr; }
+      .tbl-search { width: 100%; }
+    }
+    @media (max-width: 620px) {
+      .site-header { padding: 18px 16px; }
+      .main { padding: 16px 14px 42px; }
+      .tab-btn { padding: 13px 14px; font-size: 0.82rem; }
+      .tab-btn .tab-kbd { display: none; }
+      .stat-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .stat-card-value { font-size: 1.7rem; }
+      .header-badges { gap: 7px; }
+      .header-badge { padding: 5px 11px; font-size: 0.72rem; }
+      .controls { padding: 14px; }
+      .chart-grid { gap: 12px; }
+      #scroll-top { bottom: 18px; right: 18px; }
+      #toast-container { right: 14px; bottom: 70px; }
+      .header-right { gap: 8px; }
+    }
+
+    /* Dark-mode aware chart backgrounds */
+    [data-theme="dark"] .chart-card-hdr { background: var(--bg-card); }
+
+    /* Scrollbar global */
+    * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<!-- Scroll progress -->
+<div id="scroll-progress"></div>
+
+<!-- Loading screen -->
+<div id="loading-screen">
+  <div class="loader-icon"></div>
+  <div class="loader-title">Pipecat</div>
+  <div class="loader-sub">Loading excavation data…</div>
+</div>
+
+<!-- Toast container -->
+<div id="toast-container"></div>
+
+<!-- Scroll-to-top -->
+<button id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top" aria-label="Back to top">
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="4 11 9 6 14 11"/>
+  </svg>
+</button>
+
+<!-- ────────────────────── HEADER ────────────────────── -->
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-icon-wrap">
+      <svg viewBox="0 0 40 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M2 20 C5 20 7 16 11 15 L27 15" stroke="#D4A070" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M27 15 L30 15 Q35 15 35 10 Q35 5 30 5 L26 5 Q23 5 23 10 L23 15" stroke="#D4A070" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="25.5" y1="5.5" x2="29.5" y2="5.5" stroke="#D4A070" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M2 20 L0.5 21.5" stroke="#C8895A" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <div class="header-text">
+      <h1>Archaeological Pipe Artifact Analysis</h1>
+      <p id="header-sub">Loading excavation data…</p>
+    </div>
+    <div class="header-right">
+      <div class="header-badges">
+        <div class="header-badge"><span class="header-badge-num" id="b-sites">—</span>Sites</div>
+        <div class="header-badge"><span class="header-badge-num" id="b-pipes">—</span>Fragments</div>
+        <div class="header-badge"><span class="header-badge-num" id="b-inds">—</span>Indicators</div>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle theme">
+        <!-- Sun icon (shown in dark mode) -->
+        <svg class="theme-icon-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <!-- Moon icon (shown in light mode) -->
+        <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+        <span id="theme-label">Dark</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ────────────────────── TAB NAV ────────────────────── -->
+<nav class="tab-nav" role="navigation" aria-label="Dashboard sections">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" data-tab="overview"   onclick="switchTab('overview')">
+      Site Overview <kbd class="tab-kbd">1</kbd>
+    </button>
+    <button class="tab-btn"       data-tab="comparison" onclick="switchTab('comparison')">
+      Site Comparison <kbd class="tab-kbd">2</kbd>
+    </button>
+    <button class="tab-btn"       data-tab="summary"    onclick="switchTab('summary')">
+      Collection Summary <kbd class="tab-kbd">3</kbd>
+    </button>
+  </div>
+</nav>
+
+<!-- ────────────────────── MAIN ────────────────────── -->
+<main class="main">
+
+  <!-- ═══ TAB 1: SITE OVERVIEW ═══ -->
+  <div id="tab-overview" class="tab-content active">
+
+    <div class="stat-grid">
+      <div class="stat-card c-amber">
+        <div class="stat-card-icon">⚗</div>
+        <div class="stat-card-label">Total Artifacts</div>
+        <div class="stat-card-value" id="stat-total">—</div>
+        <div class="stat-card-sub">pipe fragments</div>
+      </div>
+      <div class="stat-card c-terra">
+        <div class="stat-card-icon">🔍</div>
+        <div class="stat-card-label">Part Types</div>
+        <div class="stat-card-value" id="stat-parts">—</div>
+        <div class="stat-card-sub">distinct categories</div>
+      </div>
+      <div class="stat-card c-sage">
+        <div class="stat-card-icon">✦</div>
+        <div class="stat-card-label">Decorated</div>
+        <div class="stat-card-value" id="stat-dec">—</div>
+        <div class="stat-card-sub">with decorative elements</div>
+      </div>
+      <div class="stat-card c-slate">
+        <div class="stat-card-icon">~</div>
+        <div class="stat-card-label">Evidence of Use</div>
+        <div class="stat-card-value" id="stat-smk">—</div>
+        <div class="stat-card-sub">show smoking residue</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="controls-header">Analysis Controls</div>
+      <div class="controls-grid">
+        <div class="control-group">
+          <label for="sel-site">Site Area</label>
+          <select id="sel-site" class="styled" onchange="onSiteChange()"></select>
+          <p class="site-info-text" id="site-info"></p>
+        </div>
+        <div class="control-group">
+          <label>Indicators <span id="ind-count" style="font-weight:400;font-size:0.75rem;text-transform:none;letter-spacing:0;"></span></label>
+          <input type="text" class="ind-search" placeholder="Filter indicators…" oninput="filterInds(this.value,'ov')" />
+          <div class="ind-list" id="ov-ind-list"></div>
+        </div>
+      </div>
+      <div class="controls-actions">
+        <button class="btn btn-primary" onclick="renderOverview()">Update Charts</button>
+        <button class="btn btn-outline" onclick="selAllInds()">Select All</button>
+        <button class="btn btn-outline" onclick="clearAllInds()">Clear All</button>
+        <button class="btn btn-success btn-sm" onclick="dlOverview()" style="margin-left:auto;">⬇ Export Data</button>
+      </div>
+    </div>
+
+    <div id="ov-charts"></div>
+
+  </div><!-- /overview -->
+
+  <!-- ═══ TAB 2: COMPARISON ═══ -->
+  <div id="tab-comparison" class="tab-content">
+    <div class="section-hdr">
+      <h2 class="section-title">Site Comparison</h2>
+      <span class="section-sub">Compare indicators across multiple excavation areas</span>
+    </div>
+    <div class="comp-layout">
+      <div class="comp-sidebar">
+        <div class="comp-section">
+          <div class="comp-section-title">Site Areas</div>
+          <input type="text" class="ind-search" style="width:100%;margin-bottom:7px;" placeholder="Filter sites…" oninput="filterCompSites(this.value)" />
+          <div class="site-cb-list" id="comp-site-list"></div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="btn btn-outline btn-sm" onclick="selAllCompSites()">All</button>
+            <button class="btn btn-outline btn-sm" onclick="clearCompSites()">None</button>
+          </div>
+        </div>
+        <div class="comp-section">
+          <div class="comp-section-title">Indicators</div>
+          <input type="text" class="ind-search" style="width:100%;margin-bottom:7px;" placeholder="Filter…" oninput="filterInds(this.value,'cmp')" />
+          <div class="ind-list" id="cmp-ind-list" style="max-height:240px;"></div>
+        </div>
+        <div class="comp-section">
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="renderComparison()">Compare</button>
+          <button class="btn btn-success" style="width:100%;justify-content:center;margin-top:7px;" onclick="dlComp()">⬇ Export Selection</button>
+        </div>
+      </div>
+      <div id="comp-charts">
+        <div class="empty-state">
+          <div class="empty-state-icon">⚖️</div>
+          <h3>Select sites &amp; indicators</h3>
+          <p>Choose at least 2 site areas and 1 indicator from the left panel, then click Compare.</p>
+        </div>
+      </div>
+    </div>
+  </div><!-- /comparison -->
+
+  <!-- ═══ TAB 3: COLLECTION SUMMARY ═══ -->
+  <div id="tab-summary" class="tab-content">
+    <div class="section-hdr">
+      <h2 class="section-title">Collection Summary</h2>
+      <span class="section-sub">Aggregate view across all excavation areas</span>
+    </div>
+    <div class="chart-grid" id="sum-charts" style="margin-bottom:28px;"></div>
+    <div class="tbl-wrap">
+      <div class="tbl-header">
+        <div class="tbl-title">Artifact Records</div>
+        <div class="tbl-controls">
+          <input type="text" class="tbl-search" id="tbl-q" placeholder="Search records…" oninput="onTblSearch(this.value)" />
+          <select id="tbl-site-sel" class="styled" style="width:160px;padding-right:32px;" onchange="onTblFilter()">
+            <option value="">All Sites</option>
+          </select>
+          <button class="btn btn-success btn-sm" onclick="dlAll()">⬇ Export All</button>
+        </div>
+      </div>
+      <div class="tbl-scroll">
+        <table class="dtbl">
+          <thead id="tbl-head"></thead>
+          <tbody id="tbl-body"></tbody>
+        </table>
+      </div>
+      <div class="tbl-pagination">
+        <div class="tbl-info" id="tbl-info">—</div>
+        <div class="tbl-pages">
+          <button class="btn btn-outline btn-sm" id="btn-prev" onclick="tblPrev()">← Prev</button>
+          <span class="tbl-page-lbl" id="tbl-pg"></span>
+          <button class="btn btn-outline btn-sm" id="btn-next" onclick="tblNext()">Next →</button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /summary -->
+
+</main>
+
+<footer class="site-footer">
+  Pipecat — Archaeological Pipe Artifact Analysis &middot;
+  Charts: <a href="https://plotly.com/javascript/" target="_blank" rel="noopener">Plotly.js</a> &middot;
+  Export: <a href="https://sheetjs.com/" target="_blank" rel="noopener">SheetJS</a>
+</footer>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   PIPECAT DASHBOARD
+   Data globals from data.js: PIPECAT_DATA, SITE_META, INDICATOR_CONFIG
+═══════════════════════════════════════════════════════════════════ */
+
+// ── State ──────────────────────────────────────────────────────────
+const S = {
+  site:        null,
+  ovInds:      new Set(),
+  cmpSites:    new Set(),
+  cmpInds:     new Set(),
+  cmpData:     {},
+  tblQ:        '',
+  tblSite:     '',
+  tblSort:     { field: 'site_area', dir: 'asc' },
+  tblPage:     0,
+  tblPageSize: 25,
+  sumDone:     false,
+};
+
+// ── Colour palette ─────────────────────────────────────────────────
+const EARTH = [
+  '#C8895A','#556B2F','#9B4B2C','#3E5965','#B8860B',
+  '#5B7449','#4A3020','#2F4F4F','#CD853F','#8B7355',
+  '#8FBC8F','#708090','#DAA520','#BC8F8F','#6B8E23',
+];
+
+// ── Dark-mode aware Plotly colours ────────────────────────────────
+function plotBg() {
+  return document.documentElement.dataset.theme === 'dark'
+    ? { plot: '#1A1510', paper: '#1A1510', text: '#C8B89A', grid: '#3A3025' }
+    : { plot: '#FFFFFF', paper: '#FFFFFF', text: '#1E1A14', grid: '#EDE8DC' };
+}
+
+// ── Table columns ─────────────────────────────────────────────────
+const TBL_COLS = [
+  { key: 'site_area',               lbl: 'Site Area' },
+  { key: 'part',                    lbl: 'Part' },
+  { key: 'material',                lbl: 'Material' },
+  { key: 'bore_dia',                lbl: 'Bore Ø' },
+  { key: 'completeness',            lbl: 'Completeness' },
+  { key: 'decoration',              lbl: 'Decorated' },
+  { key: 'smoked',                  lbl: 'Smoked' },
+  { key: 'makers_mark',             lbl: "Maker's Mark" },
+  { key: 'manufacturing_technique', lbl: 'Technique' },
+  { key: 'country_of_origin',       lbl: 'Country' },
+  { key: 'count',                   lbl: 'Count' },
+];
+
+// ── Plotly layout base ────────────────────────────────────────────
+function pL(title) {
+  const c = plotBg();
+  return {
+    plot_bgcolor:  c.plot,
+    paper_bgcolor: c.paper,
+    font: { family: '"DM Sans", -apple-system, sans-serif', color: c.text, size: 12 },
+    colorway: EARTH,
+    title: title ? {
+      text: title,
+      font: { family: '"Playfair Display", Georgia, serif', size: 13, color: c.text },
+      x: 0.5, xanchor: 'center',
+    } : undefined,
+    xaxis: { gridcolor: c.grid, zerolinecolor: c.grid, automargin: true, color: c.text },
+    yaxis: { gridcolor: c.grid, zerolinecolor: c.grid, automargin: true, color: c.text },
+  };
+}
+const pCfg = { responsive: true, displayModeBar: false };
+
+// ── Helpers ───────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+
+function getRecords(site) {
+  return site ? PIPECAT_DATA.filter(r => r.site_area === site) : PIPECAT_DATA;
+}
+
+function agg(records, field) {
+  const m = {};
+  records.forEach(r => {
+    const v = r[field];
+    if (v == null || v === '' || v === '-') return;
+    const w = Number(r.count) || 1;
+    m[String(v)] = (m[String(v)] || 0) + w;
+  });
+  return Object.keys(m).length ? m : null;
+}
+
+function topN(obj, n = 18) {
+  return Object.fromEntries(
+    Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, n)
+  );
+}
+
+function reorder(obj, order) {
+  const out = {};
+  (order || []).forEach(k => { if (k in obj) out[k] = obj[k]; });
+  Object.keys(obj).forEach(k => { if (!(k in out)) out[k] = obj[k]; });
+  return out;
+}
+
+// ── Count-up animation ───────────────────────────────────────────
+function countUp(el, target, isPercent = false) {
+  const duration = 900;
+  const start    = performance.now();
+  const isNum    = !isPercent && !isNaN(parseFloat(target));
+  const end      = isNum ? parseFloat(String(target).replace(/,/g, '')) : null;
+
+  if (!isNum) { el.textContent = target; return; }
+
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const ease     = 1 - Math.pow(1 - progress, 3);
+    const val      = Math.round(end * ease);
+    el.textContent = val.toLocaleString();
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = end.toLocaleString();
+  }
+  requestAnimationFrame(step);
+}
+
+// ── Toast ─────────────────────────────────────────────────────────
+function showToast(msg, isError = false) {
+  const container = $('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast' + (isError ? ' error' : '');
+  t.innerHTML = `<span class="toast-icon">${isError ? '⚠️' : '✅'}</span> ${msg}`;
+  container.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('out');
+    setTimeout(() => t.remove(), 350);
+  }, 3200);
+}
+
+// ── Theme ─────────────────────────────────────────────────────────
+function toggleTheme() {
+  const html  = document.documentElement;
+  const isDark = html.dataset.theme === 'dark';
+  html.dataset.theme = isDark ? 'light' : 'dark';
+  $('theme-label').textContent = isDark ? 'Dark' : 'Light';
+  try { localStorage.setItem('pipecat-theme', html.dataset.theme); } catch(e) {}
+  // Re-render all visible Plotly plots
+  setTimeout(() => {
+    document.querySelectorAll('.chart-plot').forEach(el => {
+      if (el.data) {
+        const c = plotBg();
+        Plotly.relayout(el, {
+          plot_bgcolor: c.plot, paper_bgcolor: c.paper,
+          'font.color': c.text,
+          'xaxis.gridcolor': c.grid, 'xaxis.color': c.text,
+          'yaxis.gridcolor': c.grid, 'yaxis.color': c.text,
+        });
+      }
+    });
+  }, 50);
+}
+
+// ── Scroll behaviours ─────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  const scrollEl = document.documentElement;
+  const pct = (scrollEl.scrollTop / (scrollEl.scrollHeight - scrollEl.clientHeight)) * 100;
+  $('scroll-progress').style.width = pct + '%';
+
+  const btn = $('scroll-top');
+  if (scrollEl.scrollTop > 400) btn.classList.add('visible');
+  else btn.classList.remove('visible');
+}, { passive: true });
+
+// ── Keyboard shortcuts ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === '1') switchTab('overview');
+  else if (e.key === '2') switchTab('comparison');
+  else if (e.key === '3') switchTab('summary');
+  else if (e.key === 'd') toggleTheme();
+});
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+function init() {
+  // Restore theme preference
+  try {
+    const saved = localStorage.getItem('pipecat-theme');
+    if (saved) {
+      document.documentElement.dataset.theme = saved;
+      $('theme-label').textContent = saved === 'dark' ? 'Light' : 'Dark';
+    }
+  } catch(e) {}
+
+  initHeaderStats();
+  initSiteDropdown();
+  initOvIndicators();
+  initCompSiteList();
+  initCompIndicators();
+  initTableHead();
+  initTableSiteFilter();
+
+  const sites = Object.keys(SITE_META);
+  S.site = sites.includes('South Lawn') ? 'South Lawn' : sites[0];
+  $('sel-site').value = S.site;
+  updateSiteInfo();
+  updateAvailability();
+
+  const defaults = ['part', 'material', 'decoration', 'smoked', 'bore_dia', 'makers_mark'];
+  defaults.forEach(k => {
+    if (INDICATOR_CONFIG[k]) {
+      S.ovInds.add(k);
+      const cb = $('ov-cb-' + k);
+      if (cb) cb.checked = true;
+    }
+  });
+  updateIndCount();
+  renderOverview();
+  renderTablePage();
+
+  // Hide loading screen
+  setTimeout(() => $('loading-screen').classList.add('hidden'), 600);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HEADER STATS
+// ═══════════════════════════════════════════════════════════════
+function initHeaderStats() {
+  const ns = Object.keys(SITE_META).length;
+  const np = Object.values(SITE_META).reduce((s, m) => s + m.pipe_count, 0);
+  const ni = Object.keys(INDICATOR_CONFIG).length;
+  $('b-sites').textContent = ns;
+  $('b-pipes').textContent = np.toLocaleString();
+  $('b-inds').textContent  = ni;
+  $('header-sub').textContent =
+    `${ns} Excavation Areas · ${np.toLocaleString()} Pipe Fragments · ${ni} Recorded Attributes`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.tab === tab)
+  );
+  document.querySelectorAll('.tab-content').forEach(c =>
+    c.classList.toggle('active', c.id === 'tab-' + tab)
+  );
+  if (tab === 'summary' && !S.sumDone) { renderSummary(); S.sumDone = true; }
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 80);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SITE OVERVIEW TAB
+// ═══════════════════════════════════════════════════════════════
+function initSiteDropdown() {
+  const sel = $('sel-site');
+  Object.keys(SITE_META)
+    .sort((a, b) => SITE_META[b].pipe_count - SITE_META[a].pipe_count)
+    .forEach(site => {
+      const o = document.createElement('option');
+      o.value = site;
+      o.textContent = `${site}  (${SITE_META[site].pipe_count.toLocaleString()} pipes)`;
+      sel.appendChild(o);
+    });
+}
+
+function initOvIndicators() {
+  const cont = $('ov-ind-list');
+  const ns = Object.keys(SITE_META).length;
+  cont.innerHTML = '';
+  Object.entries(INDICATOR_CONFIG).forEach(([key, cfg]) => {
+    const lbl = document.createElement('label');
+    lbl.className = 'ind-item';
+    lbl.dataset.key = key;
+    lbl.innerHTML = `
+      <input type="checkbox" id="ov-cb-${key}" onchange="toggleInd('${key}',this.checked)" />
+      <span class="ind-name">${cfg.display}</span>
+      <span class="ind-badge">${cfg.sites_available}/${ns}</span>`;
+    cont.appendChild(lbl);
+  });
+}
+
+function onSiteChange() {
+  S.site = $('sel-site').value;
+  updateSiteInfo();
+  updateAvailability();
+  renderOverview();
+}
+
+function updateSiteInfo() {
+  const m = SITE_META[S.site];
+  if (m) $('site-info').textContent =
+    `${m.record_count.toLocaleString()} context records · ${m.pipe_count.toLocaleString()} pipe fragments`;
+}
+
+function updateAvailability() {
+  const avail = new Set((SITE_META[S.site] || {}).available_indicators || []);
+  document.querySelectorAll('#ov-ind-list .ind-item').forEach(el => {
+    el.classList.toggle('unavailable', !avail.has(el.dataset.key));
+  });
+}
+
+function toggleInd(key, on) {
+  if (on) S.ovInds.add(key); else S.ovInds.delete(key);
+  updateIndCount();
+}
+
+function updateIndCount() {
+  $('ind-count').textContent = `(${S.ovInds.size} selected)`;
+}
+
+function filterInds(q, prefix) {
+  const ql = q.toLowerCase();
+  const listId = prefix === 'ov' ? 'ov-ind-list' : 'cmp-ind-list';
+  document.querySelectorAll(`#${listId} .ind-item`).forEach(el => {
+    const name = el.querySelector('.ind-name').textContent.toLowerCase();
+    el.classList.toggle('hidden', !name.includes(ql));
+  });
+}
+
+function selAllInds() {
+  Object.keys(INDICATOR_CONFIG).forEach(k => {
+    S.ovInds.add(k);
+    const cb = $('ov-cb-' + k); if (cb) cb.checked = true;
+  });
+  updateIndCount();
+}
+
+function clearAllInds() {
+  S.ovInds.clear();
+  document.querySelectorAll('#ov-ind-list input[type=checkbox]').forEach(cb => cb.checked = false);
+  updateIndCount();
+}
+
+function renderOverview() {
+  if (!S.site) return;
+  const recs = getRecords(S.site);
+  renderStatCards(recs);
+
+  const cont = $('ov-charts');
+  cont.innerHTML = '';
+
+  if (!S.ovInds.size) {
+    cont.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📊</div>
+        <h3>No indicators selected</h3>
+        <p>Select one or more indicators above to view distribution charts.</p>
+      </div>`;
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'chart-grid';
+
+  const avail = new Set((SITE_META[S.site] || {}).available_indicators || []);
+  let idx = 0;
+
+  S.ovInds.forEach(key => {
+    const cfg = INDICATOR_CONFIG[key];
+    if (!cfg) return;
+
+    const card = makeChartCard('ov', key, cfg.display, idx++);
+    grid.appendChild(card);
+
+    if (!avail.has(key)) {
+      card.querySelector('.chart-body').innerHTML = `
+        <div class="no-data">
+          <div class="no-data-icon">📭</div>
+          <p>Not recorded at <strong>${S.site}</strong></p>
+          <small>This attribute was not captured for this excavation area</small>
+        </div>`;
+      return;
+    }
+
+    setTimeout(() => {
+      const data = agg(recs, key);
+      if (!data) {
+        card.querySelector('.chart-body').innerHTML = `
+          <div class="no-data">
+            <div class="no-data-icon">📭</div>
+            <p>No data recorded</p>
+            <small>All entries for this attribute are empty</small>
+          </div>`;
+        return;
+      }
+      const plotEl = $('plt-ov-' + key);
+      const tblEl  = $('tbl-ov-' + key);
+      if (!plotEl) return;
+
+      if (cfg.type === 'ordinal') {
+        const ordered = cfg.order ? reorder(data, cfg.order) : data;
+        plotVBar(plotEl, ordered, cfg.display);
+      } else if (cfg.type === 'binary' || (cfg.chart_default === 'pie' && Object.keys(data).length <= 7)) {
+        plotDonut(plotEl, data);
+      } else {
+        plotHBar(plotEl, topN(data, 15));
+      }
+      buildFreqTable(tblEl, data);
+    }, 150);
+  });
+
+  cont.appendChild(grid);
+}
+
+function renderStatCards(recs) {
+  const total = recs.reduce((s, r) => s + (Number(r.count) || 1), 0);
+  const parts = new Set(recs.map(r => r.part).filter(Boolean));
+  const dec   = recs.filter(r => r.decoration === 'Yes').reduce((s, r) => s + (Number(r.count) || 1), 0);
+  const smk   = recs.filter(r => r.smoked    === 'Yes').reduce((s, r) => s + (Number(r.count) || 1), 0);
+
+  const decPct = total ? ((dec / total) * 100).toFixed(1) + '%' : '—';
+  const smkPct = total ? ((smk / total) * 100).toFixed(1) + '%' : '—';
+
+  countUp($('stat-total'), total);
+  $('stat-parts').textContent = parts.size;
+  $('stat-dec').textContent   = decPct;
+  $('stat-smk').textContent   = smkPct;
+}
+
+// ── Chart card factory ─────────────────────────────────────────
+function makeChartCard(ns, key, title, idx) {
+  const card = document.createElement('div');
+  card.className = 'chart-card';
+  card.style.animationDelay = (idx * 0.055) + 's';
+  card.innerHTML = `
+    <div class="chart-card-hdr">
+      <div class="chart-card-title">${title}</div>
+      <div class="chart-toggle-btns">
+        <button class="ctg-btn active" onclick="showView('${ns}','${key}','chart')">Chart</button>
+        <button class="ctg-btn"       onclick="showView('${ns}','${key}','table')">Table</button>
+      </div>
+    </div>
+    <div class="chart-body">
+      <div id="plt-${ns}-${key}" class="chart-plot"></div>
+      <div id="tbl-${ns}-${key}" class="chart-tbl"></div>
+    </div>`;
+  return card;
+}
+
+function showView(ns, key, mode) {
+  const plotEl = $(`plt-${ns}-${key}`);
+  const tblEl  = $(`tbl-${ns}-${key}`);
+  if (!plotEl || !tblEl) return;
+  plotEl.style.display = mode === 'chart' ? 'block' : 'none';
+  tblEl.classList.toggle('show', mode === 'table');
+  const card = plotEl.closest('.chart-card');
+  card.querySelectorAll('.ctg-btn').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && mode === 'chart') || (i === 1 && mode === 'table'));
+  });
+  if (mode === 'chart') Plotly.Plots.resize(plotEl);
+}
+
+function buildFreqTable(el, data) {
+  if (!el) return;
+  const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+  const total  = sorted.reduce((s, [, v]) => s + v, 0);
+  let h = '<table class="freq-table"><thead><tr><th>Value</th><th class="cnt">Count</th><th class="pct">%</th></tr></thead><tbody>';
+  sorted.forEach(([k, v]) => {
+    h += `<tr><td>${k}</td><td class="cnt">${v.toLocaleString()}</td><td class="pct">${((v/total)*100).toFixed(1)}%</td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PLOTLY RENDERERS
+// ═══════════════════════════════════════════════════════════════
+function plotDonut(el, data) {
+  const labels = Object.keys(data), values = Object.values(data);
+  Plotly.newPlot(el, [{
+    type: 'pie', hole: 0.42,
+    labels, values,
+    textinfo: 'label+percent', textposition: 'outside',
+    automargin: true,
+    marker: { colors: EARTH.slice(0, labels.length) },
+    hovertemplate: '<b>%{label}</b><br>Count: %{value:,}<br>Share: %{percent}<extra></extra>',
+  }], {
+    ...pL(''),
+    showlegend: labels.length <= 8,
+    legend: { orientation: 'h', y: -0.12, font: { size: 11 } },
+    margin: { l: 14, r: 14, t: 14, b: labels.length > 4 ? 55 : 14 },
+    height: 275,
+  }, pCfg);
+}
+
+function plotHBar(el, data) {
+  const sorted = Object.entries(data).sort((a, b) => b[1] - a[1]);
+  const c = plotBg();
+  Plotly.newPlot(el, [{
+    type: 'bar', orientation: 'h',
+    x: sorted.map(([, v]) => v),
+    y: sorted.map(([k]) => k),
+    marker: {
+      color: sorted.map((_, i) => EARTH[i % EARTH.length]),
+      line: { color: 'rgba(0,0,0,0.06)', width: 0.5 }
+    },
+    hovertemplate: '<b>%{y}</b>: %{x:,}<extra></extra>',
+  }], {
+    ...pL(''),
+    xaxis: { title: { text: 'Count', font: { size: 11 } }, gridcolor: c.grid, color: c.text },
+    yaxis: { automargin: true, gridcolor: 'transparent', tickfont: { size: 10.5 }, color: c.text },
+    margin: { l: 10, r: 18, t: 10, b: 40 },
+    height: 275, bargap: 0.28,
+  }, pCfg);
+}
+
+function plotVBar(el, data, xLabel) {
+  const labels = Object.keys(data), values = Object.values(data);
+  const c = plotBg();
+  Plotly.newPlot(el, [{
+    type: 'bar', x: labels, y: values,
+    marker: { color: EARTH.slice(0, labels.length), line: { color: 'rgba(0,0,0,0.06)', width: 0.5 } },
+    hovertemplate: '<b>%{x}</b>: %{y:,}<extra></extra>',
+  }], {
+    ...pL(''),
+    xaxis: { title: { text: xLabel || '', font: { size: 11 } }, gridcolor: 'transparent', color: c.text },
+    yaxis: { title: { text: 'Count', font: { size: 11 } }, gridcolor: c.grid, color: c.text },
+    margin: { l: 50, r: 14, t: 10, b: 50 },
+    height: 275, bargap: 0.32,
+  }, pCfg);
+}
+
+function plotGrouped(el, dataBySite, title, siteList, key) {
+  const cfg = INDICATOR_CONFIG[key];
+  const c = plotBg();
+  let allVals;
+  if (cfg && cfg.order) {
+    allVals = cfg.order.filter(v => siteList.some(s => dataBySite[s] && v in dataBySite[s]));
+  } else {
+    const vs = new Set();
+    siteList.forEach(s => { if (dataBySite[s]) Object.keys(dataBySite[s]).forEach(v => vs.add(v)); });
+    allVals = [...vs].sort();
+  }
+  const traces = allVals.map((val, i) => ({
+    name: val, type: 'bar', x: siteList,
+    y: siteList.map(s => (dataBySite[s] && dataBySite[s][val]) || 0),
+    marker: { color: EARTH[i % EARTH.length] },
+    hovertemplate: `<b>%{x}</b><br>${val}: %{y:,}<extra></extra>`,
+  }));
+  Plotly.newPlot(el, traces, {
+    ...pL(title),
+    barmode: 'group',
+    xaxis: { tickangle: -28, automargin: true, gridcolor: 'transparent', tickfont: { size: 10 }, color: c.text },
+    yaxis: { title: { text: 'Count', font: { size: 11 } }, gridcolor: c.grid, color: c.text },
+    legend: { orientation: siteList.length > 5 ? 'h' : 'v', y: siteList.length > 5 ? -0.3 : 1, font: { size: 10 } },
+    margin: { l: 50, r: 22, t: 50, b: siteList.length > 4 ? 75 : 55 },
+    height: 345,
+  }, pCfg);
+}
+
+function plotStackedPct(el, dataBySite, title, siteList) {
+  const vs = new Set();
+  const c = plotBg();
+  siteList.forEach(s => { if (dataBySite[s]) Object.keys(dataBySite[s]).forEach(v => vs.add(v)); });
+  const allVals = [...vs].sort();
+  const traces = allVals.map((val, i) => ({
+    name: val, type: 'bar', x: siteList,
+    y: siteList.map(s => {
+      const d = dataBySite[s]; if (!d) return 0;
+      const tot = Object.values(d).reduce((a, b) => a + b, 0);
+      return tot ? ((d[val] || 0) / tot) * 100 : 0;
+    }),
+    marker: { color: EARTH[i % EARTH.length] },
+    hovertemplate: `<b>%{x}</b><br>${val}: %{y:.1f}%<extra></extra>`,
+  }));
+  Plotly.newPlot(el, traces, {
+    ...pL(title),
+    barmode: 'stack',
+    xaxis: { tickangle: -28, automargin: true, gridcolor: 'transparent', tickfont: { size: 10 }, color: c.text },
+    yaxis: { title: { text: '% of total', font: { size: 11 } }, gridcolor: c.grid, range: [0, 100], color: c.text },
+    legend: { orientation: 'h', y: -0.3, font: { size: 10 } },
+    margin: { l: 50, r: 22, t: 50, b: 80 },
+    height: 345,
+  }, pCfg);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COMPARISON TAB
+// ═══════════════════════════════════════════════════════════════
+function initCompSiteList() {
+  const cont = $('comp-site-list');
+  Object.keys(SITE_META)
+    .sort((a, b) => SITE_META[b].pipe_count - SITE_META[a].pipe_count)
+    .forEach(site => {
+      const lbl = document.createElement('label');
+      lbl.className = 'site-cb-item';
+      lbl.dataset.site = site;
+      lbl.innerHTML = `
+        <input type="checkbox" onchange="toggleCompSite('${site}',this.checked)" />
+        <span>${site}</span>
+        <span class="site-count">${SITE_META[site].pipe_count}</span>`;
+      cont.appendChild(lbl);
+    });
+}
+
+function initCompIndicators() {
+  const cont = $('cmp-ind-list');
+  const ns = Object.keys(SITE_META).length;
+  cont.innerHTML = '';
+  Object.entries(INDICATOR_CONFIG).forEach(([key, cfg]) => {
+    const lbl = document.createElement('label');
+    lbl.className = 'ind-item';
+    lbl.dataset.key = key;
+    lbl.innerHTML = `
+      <input type="checkbox" id="cmp-cb-${key}" onchange="toggleCmpInd('${key}',this.checked)" />
+      <span class="ind-name">${cfg.display}</span>
+      <span class="ind-badge">${cfg.sites_available}/${ns}</span>`;
+    cont.appendChild(lbl);
+  });
+}
+
+function toggleCompSite(site, on) { if (on) S.cmpSites.add(site); else S.cmpSites.delete(site); }
+function toggleCmpInd(key, on)    { if (on) S.cmpInds.add(key);   else S.cmpInds.delete(key);  }
+
+function filterCompSites(q) {
+  const ql = q.toLowerCase();
+  document.querySelectorAll('#comp-site-list .site-cb-item').forEach(el =>
+    el.classList.toggle('hidden', !el.dataset.site.toLowerCase().includes(ql))
+  );
+}
+
+function selAllCompSites() {
+  Object.keys(SITE_META).forEach(s => {
+    S.cmpSites.add(s);
+    const el = document.querySelector(`#comp-site-list [data-site="${s}"] input`);
+    if (el) el.checked = true;
+  });
+}
+
+function clearCompSites() {
+  S.cmpSites.clear();
+  document.querySelectorAll('#comp-site-list input[type=checkbox]').forEach(cb => cb.checked = false);
+}
+
+function renderComparison() {
+  const cont  = $('comp-charts');
+  const sites = [...S.cmpSites];
+  const inds  = [...S.cmpInds];
+
+  if (sites.length < 2) {
+    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📍</div><h3>Select at least 2 site areas</h3><p>Use the left panel to choose sites for comparison.</p></div>`;
+    return;
+  }
+  if (!inds.length) {
+    cont.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><h3>Select at least 1 indicator</h3><p>Choose the attributes you want to compare.</p></div>`;
+    return;
+  }
+
+  cont.innerHTML = '';
+  S.cmpData = {};
+  const grid = document.createElement('div');
+  grid.className = 'chart-grid';
+
+  inds.forEach((key, idx) => {
+    const cfg = INDICATOR_CONFIG[key];
+    if (!cfg) return;
+
+    const availSites = sites.filter(s => SITE_META[s] && SITE_META[s].available_indicators.includes(key));
+    const missSites  = sites.filter(s => !availSites.includes(s));
+
+    const card = document.createElement('div');
+    card.className = 'chart-card';
+    card.style.animationDelay = (idx * 0.07) + 's';
+    card.innerHTML = `
+      <div class="chart-card-hdr">
+        <div class="chart-card-title">${cfg.display}</div>
+        <div class="chart-toggle-btns">
+          <button class="ctg-btn active" onclick="showCmpView('${key}','grouped')">Grouped</button>
+          <button class="ctg-btn"       onclick="showCmpView('${key}','stacked')">% Stacked</button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <div id="cg-${key}" class="chart-plot"></div>
+        <div id="cs-${key}" style="display:none;"><div id="csp-${key}" class="chart-plot"></div></div>
+        ${missSites.length ? `<p class="footnote">⚠ Not available for: ${missSites.join(', ')}</p>` : ''}
+      </div>`;
+    grid.appendChild(card);
+
+    if (!availSites.length) {
+      card.querySelector('.chart-body').innerHTML = '<div class="no-data"><div class="no-data-icon">📭</div><p>No selected sites have this attribute</p></div>';
+      return;
+    }
+
+    const dataBySite = {};
+    availSites.forEach(s => { dataBySite[s] = agg(getRecords(s), key); });
+
+    S.cmpData[key] = { dataBySite, availSites, cfg };
+    setTimeout(() => {
+      const gEl = $('cg-' + key);
+      if (gEl) plotGrouped(gEl, dataBySite, cfg.display, availSites, key);
+    }, 50);
+  });
+
+  cont.appendChild(grid);
+}
+
+function showCmpView(key, mode) {
+  const g = $('cg-' + key), s = $('cs-' + key);
+  if (!g || !s) return;
+  g.style.display = mode === 'grouped' ? 'block' : 'none';
+  s.style.display = mode === 'stacked' ? 'block' : 'none';
+  const card = g.closest('.chart-card');
+  card.querySelectorAll('.ctg-btn').forEach((b, i) =>
+    b.classList.toggle('active', (i === 0 && mode === 'grouped') || (i === 1 && mode === 'stacked'))
+  );
+  if (mode === 'grouped') {
+    Plotly.Plots.resize(g);
+  } else {
+    const sp = $('csp-' + key);
+    if (!sp) return;
+    if (!sp._rendered) {
+      const d = S.cmpData[key];
+      if (d) setTimeout(() => {
+        plotStackedPct(sp, d.dataBySite, d.cfg.display + ' — % composition', d.availSites);
+        sp._rendered = true;
+      }, 50);
+    } else {
+      Plotly.Plots.resize(sp);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COLLECTION SUMMARY TAB
+// ═══════════════════════════════════════════════════════════════
+function renderSummary() {
+  const grid = $('sum-charts');
+  grid.innerHTML = '';
+
+  const charts = [
+    { id: 'ss1', title: 'Pipe Fragments by Site Area',    fn: renderSumBySite },
+    { id: 'ss2', title: 'Part Distribution — All Sites',  fn: renderSumField('part') },
+    { id: 'ss3', title: 'Bore Diameter Distribution',     fn: renderSumBore },
+    { id: 'ss4', title: 'Material Composition',           fn: renderSumField('material') },
+    { id: 'ss5', title: 'Decoration Rate by Site',        fn: renderSumBinary('decoration', 'Decorated') },
+    { id: 'ss6', title: 'Smoking Evidence by Site',       fn: renderSumBinary('smoked', 'Smoked') },
+  ];
+
+  charts.forEach(({ id, title, fn }, idx) => {
+    const card = document.createElement('div');
+    card.className = 'chart-card';
+    card.style.animationDelay = (idx * 0.06) + 's';
+    card.innerHTML = `
+      <div class="chart-card-hdr"><div class="chart-card-title">${title}</div></div>
+      <div class="chart-body"><div id="${id}" class="chart-plot"></div></div>`;
+    grid.appendChild(card);
+  });
+
+  setTimeout(() => charts.forEach(({ id, fn }) => { const el = $(id); if (el) fn(el); }), 150);
+}
+
+function renderSumBySite(el) {
+  const sites = Object.keys(SITE_META).sort((a, b) => SITE_META[b].pipe_count - SITE_META[a].pipe_count);
+  const c = plotBg();
+  Plotly.newPlot(el, [{
+    type: 'bar', orientation: 'h',
+    x: sites.map(s => SITE_META[s].pipe_count),
+    y: sites,
+    text: sites.map(s => SITE_META[s].pipe_count.toLocaleString()),
+    textposition: 'outside',
+    marker: { color: sites.map((_, i) => EARTH[i % EARTH.length]), line: { color: 'rgba(0,0,0,0.06)', width: 0.5 } },
+    hovertemplate: '<b>%{y}</b>: %{x:,} fragments<extra></extra>',
+  }], {
+    ...pL(''),
+    xaxis: { title: { text: 'Pipe Fragments', font: { size: 11 } }, gridcolor: c.grid, color: c.text },
+    yaxis: { automargin: true, gridcolor: 'transparent', tickfont: { size: 10.5 }, color: c.text },
+    margin: { l: 10, r: 60, t: 10, b: 45 },
+    height: 275, bargap: 0.26,
+  }, pCfg);
+}
+
+function renderSumField(field) {
+  return function(el) {
+    const data = agg(PIPECAT_DATA, field);
+    if (data) plotDonut(el, data);
+  };
+}
+
+function renderSumBore(el) {
+  const data = agg(PIPECAT_DATA, 'bore_dia');
+  if (data) plotVBar(el, reorder(data, INDICATOR_CONFIG.bore_dia.order), 'Bore Diameter');
+}
+
+function renderSumBinary(field, label) {
+  return function(el) {
+    const sites = Object.keys(SITE_META)
+      .filter(s => SITE_META[s].available_indicators.includes(field))
+      .sort((a, b) => SITE_META[b].pipe_count - SITE_META[a].pipe_count);
+    const yesVals = [], noVals = [];
+    const c = plotBg();
+    sites.forEach(s => {
+      const recs = getRecords(s);
+      const tot  = recs.reduce((a, r) => a + (Number(r.count) || 1), 0);
+      const yes  = recs.filter(r => r[field] === 'Yes').reduce((a, r) => a + (Number(r.count) || 1), 0);
+      yesVals.push(tot ? ((yes / tot) * 100).toFixed(1) : 0);
+      noVals.push(tot  ? (((tot - yes) / tot) * 100).toFixed(1) : 0);
+    });
+    Plotly.newPlot(el, [
+      { name: label,          type: 'bar', x: sites, y: yesVals, marker: { color: EARTH[2] }, hovertemplate: `<b>%{x}</b><br>${label}: %{y}%<extra></extra>` },
+      { name: 'Not ' + label, type: 'bar', x: sites, y: noVals,  marker: { color: EARTH[7] }, hovertemplate: `<b>%{x}</b><br>Not ${label}: %{y}%<extra></extra>` },
+    ], {
+      ...pL(''),
+      barmode: 'stack',
+      xaxis: { tickangle: -30, automargin: true, gridcolor: 'transparent', tickfont: { size: 9.5 }, color: c.text },
+      yaxis: { title: { text: '%', font: { size: 11 } }, gridcolor: c.grid, range: [0, 100], color: c.text },
+      legend: { orientation: 'h', y: -0.3, font: { size: 10 } },
+      margin: { l: 45, r: 14, t: 10, b: 80 },
+      height: 275,
+    }, pCfg);
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DATA TABLE
+// ═══════════════════════════════════════════════════════════════
+function initTableHead() {
+  $('tbl-head').innerHTML = '<tr>' +
+    TBL_COLS.map(c =>
+      `<th onclick="sortTbl('${c.key}')">${c.lbl} <span style="opacity:.3">↕</span></th>`
+    ).join('') + '</tr>';
+}
+
+function initTableSiteFilter() {
+  const sel = $('tbl-site-sel');
+  Object.keys(SITE_META).sort().forEach(s => {
+    const o = document.createElement('option');
+    o.value = s; o.textContent = s;
+    sel.appendChild(o);
+  });
+}
+
+function onTblSearch(q) { S.tblQ = q.toLowerCase(); S.tblPage = 0; renderTablePage(); }
+function onTblFilter()  { S.tblSite = $('tbl-site-sel').value; S.tblPage = 0; renderTablePage(); }
+
+function getFilteredRecs() {
+  let recs = PIPECAT_DATA;
+  if (S.tblSite) recs = recs.filter(r => r.site_area === S.tblSite);
+  if (S.tblQ)    recs = recs.filter(r => TBL_COLS.some(c => String(r[c.key] || '').toLowerCase().includes(S.tblQ)));
+  const { field, dir } = S.tblSort;
+  return [...recs].sort((a, b) => {
+    const cmp = String(a[field] ?? '').localeCompare(String(b[field] ?? ''), undefined, { numeric: true });
+    return dir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function renderTablePage() {
+  const all   = getFilteredRecs();
+  const total = all.length;
+  const page  = S.tblPage;
+  const size  = S.tblPageSize;
+  const slice = all.slice(page * size, (page + 1) * size);
+  const maxPg = Math.max(0, Math.ceil(total / size) - 1);
+
+  $('tbl-body').innerHTML = slice.map(r =>
+    '<tr>' + TBL_COLS.map(c => {
+      const v = r[c.key];
+      if (v == null || v === '') return '<td style="color:var(--text-muted)">—</td>';
+      if (c.key === 'site_area') return `<td class="td-site">${v}</td>`;
+      if (['decoration','smoked','makers_mark'].includes(c.key))
+        return `<td><span class="${v === 'Yes' ? 'badge-yes' : 'badge-no'}">${v}</span></td>`;
+      return `<td>${v}</td>`;
+    }).join('') + '</tr>'
+  ).join('');
+
+  const start = total === 0 ? 0 : page * size + 1;
+  $('tbl-info').textContent  = `Showing ${start}–${Math.min((page + 1) * size, total)} of ${total.toLocaleString()} records`;
+  $('tbl-pg').textContent    = `Page ${page + 1} of ${maxPg + 1}`;
+  $('btn-prev').disabled     = page === 0;
+  $('btn-next').disabled     = page >= maxPg;
+}
+
+function sortTbl(field) {
+  S.tblSort = S.tblSort.field === field
+    ? { field, dir: S.tblSort.dir === 'asc' ? 'desc' : 'asc' }
+    : { field, dir: 'asc' };
+  S.tblPage = 0;
+  renderTablePage();
+}
+function tblPrev() { if (S.tblPage > 0) { S.tblPage--; renderTablePage(); } }
+function tblNext() {
+  const max = Math.ceil(getFilteredRecs().length / S.tblPageSize) - 1;
+  if (S.tblPage < max) { S.tblPage++; renderTablePage(); }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXPORT
+// ═══════════════════════════════════════════════════════════════
+function exportXlsx(records, filename) {
+  try {
+    const rows = records.map(r => {
+      const o = {};
+      TBL_COLS.forEach(c => { o[c.lbl] = r[c.key] ?? ''; });
+      return o;
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Artifacts');
+    XLSX.writeFile(wb, filename);
+    showToast(`Exported ${records.length.toLocaleString()} records to ${filename}`);
+  } catch(e) {
+    showToast('Export failed — please try again', true);
+  }
+}
+
+function dlOverview() { exportXlsx(getRecords(S.site), (S.site || 'site').replace(/\s+/g, '_') + '_artifacts.xlsx'); }
+function dlComp()     { exportXlsx(PIPECAT_DATA.filter(r => S.cmpSites.has(r.site_area)), 'comparison_artifacts.xlsx'); }
+function dlAll()      { exportXlsx(getFilteredRecs(), 'all_pipe_artifacts.xlsx'); }
+
+// ── Boot ──────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
